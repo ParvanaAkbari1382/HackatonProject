@@ -1,0 +1,307 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  MENTOR
+  ADMIN
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum MentorshipRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum ServiceType {
+  FREE_ONE_TO_ONE
+  PAID_ONE_TO_ONE
+  MONTHLY_MENTORING
+  GROUP_MENTORING
+  SEMINAR
+  WORKSHOP
+}
+
+enum DeliveryMode {
+  ONLINE
+  IN_PERSON
+}
+
+enum ReportReason {
+  HARASSMENT
+  SPAM
+  INAPPROPRIATE
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+}
+
+model User {
+  id                     String              @id @default(cuid())
+  name                   String
+  email                  String              @unique
+  passwordHash           String
+  role                   UserRole            @default(STUDENT)
+  isSuspended            Boolean             @default(false)
+  createdAt              DateTime            @default(now())
+  mentorProfile          MentorProfile?
+  sessions               Session[]
+  learnerRequests        MentorshipRequest[] @relation("LearnerRequests")
+  mentorRequests         MentorshipRequest[] @relation("MentorRequests")
+  memberships            GroupMembership[]
+  eventRegistrations     EventRegistration[]
+  studentProfile         StudentProfile?
+  sentFriendRequests     Friendship[]        @relation("SentFriendRequests")
+  receivedFriendRequests Friendship[]        @relation("ReceivedFriendRequests")
+  ownedGroups            Group[]             @relation("GroupOwner")
+  groupPosts             GroupPost[]
+  mentorServices         MentorshipService[]
+  mentorSessions         Availability[]
+  sessionBookings        Booking[]           @relation("StudentBookings")
+  notifications          Notification[]
+  filedReports           Report[]            @relation("ReportReporter")
+  reportsAgainst         Report[]            @relation("ReportTarget")
+}
+
+model StudentProfile {
+  userId      String   @id
+  university  String   @default("")
+  department  String   @default("")
+  degree      String   @default("")
+  skills      String[]
+  interests   String[]
+  careerGoals String[]
+  bio         String   @default("")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MentorProfile {
+  userId            String   @id
+  headline          String
+  company           String
+  location          String
+  bio               String
+  expertise         String[]
+  skills            String[]
+  yearsExperience   Int
+  sessionsCompleted Int      @default(0)
+  rating            Float    @default(5)
+  accent            String   @default("mint")
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MentorshipRequest {
+  id        String                  @id @default(cuid())
+  learnerId String
+  mentorId  String
+  status    MentorshipRequestStatus @default(PENDING)
+  createdAt DateTime                @default(now())
+  learner   User                    @relation("LearnerRequests", fields: [learnerId], references: [id], onDelete: Cascade)
+  mentor    User                    @relation("MentorRequests", fields: [mentorId], references: [id], onDelete: Cascade)
+
+  @@unique([learnerId, mentorId])
+  @@index([mentorId, status])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Group {
+  id          String            @id @default(cuid())
+  name        String            @unique
+  description String
+  interest    String
+  mentor      String
+  ownerId     String?
+  owner       User?             @relation("GroupOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  members     GroupMembership[]
+  posts       GroupPost[]
+  reports     Report[]
+  createdAt   DateTime          @default(now())
+
+  @@map("StudyGroup")
+}
+
+model GroupMembership {
+  id        String   @id @default(cuid())
+  groupId   String
+  userId    String
+  createdAt DateTime @default(now())
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+}
+
+model GroupPost {
+  id        String   @id @default(cuid())
+  groupId   String
+  authorId  String
+  content   String
+  createdAt DateTime @default(now())
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, createdAt])
+}
+
+model Friendship {
+  id         String           @id @default(cuid())
+  senderId   String
+  receiverId String
+  status     FriendshipStatus @default(PENDING)
+  createdAt  DateTime         @default(now())
+  sender     User             @relation("SentFriendRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User             @relation("ReceivedFriendRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId, status])
+  @@map("FriendshipRequest")
+}
+
+model MentorshipService {
+  id           String         @id @default(cuid())
+  mentorId     String
+  title        String
+  description  String
+  serviceType  ServiceType    @default(FREE_ONE_TO_ONE)
+  durationMins Int
+  priceCents   Int            @default(0)
+  capacity     Int            @default(1)
+  delivery     DeliveryMode   @default(ONLINE)
+  location     String?
+  mentor       User           @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+  sessions     Availability[]
+  createdAt    DateTime       @default(now())
+
+  @@index([mentorId])
+  @@map("MentorService")
+}
+
+model Availability {
+  id            String             @id @default(cuid())
+  mentorId      String
+  serviceId     String?
+  title         String
+  startsAt      DateTime
+  durationMins  Int
+  priceCents    Int                @default(0)
+  capacity      Int                @default(1)
+  reservedCount Int                @default(0)
+  isAvailable   Boolean            @default(true)
+  mentor        User               @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+  service       MentorshipService? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  bookings      Booking[]
+  createdAt     DateTime           @default(now())
+
+  @@index([mentorId, isAvailable, startsAt])
+  @@map("MentorSession")
+}
+
+model Booking {
+  id                 String        @id @default(cuid())
+  sessionId          String
+  studentId          String
+  requestMessage     String        @default("")
+  deliveryPreference DeliveryMode  @default(ONLINE)
+  status             BookingStatus @default(PENDING)
+  createdAt          DateTime      @default(now())
+  session            Availability  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student            User          @relation("StudentBookings", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, studentId])
+  @@index([sessionId])
+  @@index([studentId, status])
+  @@map("SessionBooking")
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  href      String    @default("/notifications")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model Report {
+  id           String       @id @default(cuid())
+  reporterId   String
+  targetUserId String?
+  groupId      String?
+  reason       ReportReason
+  details      String
+  status       ReportStatus @default(OPEN)
+  createdAt    DateTime     @default(now())
+  resolvedAt   DateTime?
+  reporter     User         @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetUser   User?        @relation("ReportTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+  group        Group?       @relation(fields: [groupId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([targetUserId])
+  @@index([groupId])
+  @@map("ContentReport")
+}
+
+model MentorEvent {
+  id            String              @id @default(cuid())
+  title         String
+  description   String
+  mentor        String
+  category      String
+  format        String
+  startsAt      DateTime
+  durationMins  Int
+  priceCents    Int                 @default(0)
+  seats         Int
+  registrations EventRegistration[]
+  createdAt     DateTime            @default(now())
+}
+
+model EventRegistration {
+  id        String      @id @default(cuid())
+  eventId   String
+  userId    String
+  createdAt DateTime    @default(now())
+  event     MentorEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+}

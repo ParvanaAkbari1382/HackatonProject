@@ -1,0 +1,26 @@
+CREATE TYPE "BookingStatus" AS ENUM ('PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED', 'COMPLETED');
+
+ALTER TABLE "SessionBooking"
+ADD COLUMN "requestMessage" TEXT NOT NULL DEFAULT '',
+ADD COLUMN "deliveryPreference" TEXT NOT NULL DEFAULT 'ONLINE',
+ALTER COLUMN "status" DROP DEFAULT;
+
+ALTER TABLE "SessionBooking"
+ALTER COLUMN "status" TYPE "BookingStatus"
+USING (
+  CASE "status"
+    WHEN 'CONFIRMED' THEN 'ACCEPTED'
+    WHEN 'DECLINED' THEN 'REJECTED'
+    WHEN 'CANCELLED' THEN 'CANCELLED'
+    WHEN 'COMPLETED' THEN 'COMPLETED'
+    WHEN 'REJECTED' THEN 'REJECTED'
+    WHEN 'ACCEPTED' THEN 'ACCEPTED'
+    ELSE 'PENDING'
+  END
+)::"BookingStatus";
+
+ALTER TABLE "SessionBooking"
+ALTER COLUMN "status" SET DEFAULT 'PENDING';
+
+CREATE UNIQUE INDEX "SessionBooking_sessionId_studentId_key"
+ON "SessionBooking"("sessionId", "studentId");
