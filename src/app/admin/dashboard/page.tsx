@@ -76,7 +76,7 @@ export default async function AdminDashboardPage() {
           ))}
         </section>
 
-        <section id="accounts" className="mt-8 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <section id="accounts" className="mt-8 scroll-mt-28 overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="border-b border-slate-100 px-5 py-4"><h2 className="font-semibold text-slate-900">User accounts</h2><p className="mt-1 text-xs text-slate-500">Suspending an account revokes its active sessions. Administrator accounts are protected.</p></div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -103,7 +103,7 @@ export default async function AdminDashboardPage() {
           </div>
         </section>
 
-        <section id="groups" className="mt-8 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <section id="groups" className="mt-8 scroll-mt-28 overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="border-b border-slate-100 px-5 py-4"><h2 className="font-semibold text-slate-900">Student groups</h2></div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -116,7 +116,7 @@ export default async function AdminDashboardPage() {
           </div>
         </section>
 
-        <section id="reports" className="mt-8 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <section id="reports" className="mt-8 scroll-mt-28 overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="border-b border-slate-100 px-5 py-4"><h2 className="font-semibold text-slate-900">Content reports</h2></div>
           <div className="divide-y divide-slate-100">
             {reports.map((report) => <article key={report.id} className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-start">
@@ -131,7 +131,7 @@ export default async function AdminDashboardPage() {
           </div>
         </section>
 
-        <section id="bookings" className="mt-8 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <section id="bookings" className="mt-8 scroll-mt-28 overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="border-b border-slate-100 px-5 py-4"><h2 className="font-semibold text-slate-900">Mentorship bookings</h2></div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
